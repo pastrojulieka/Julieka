@@ -35,6 +35,7 @@ class StockController extends AbstractController
             }
             $stockRepository->save($stock, true);
 
+            $this->addFlash('success', 'Stock created successfully!');
             return $this->redirectToRoute('app_stock_index', [], Response::HTTP_SEE_OTHER);
         }
 
@@ -55,13 +56,8 @@ class StockController extends AbstractController
     #[Route('/{id}/edit', name: 'app_stock_edit', methods: ['GET', 'POST'])]
     public function edit(Request $request, Stock $stock, StockRepository $stockRepository): Response
     {
-        // Check if staff can only edit their own records
-        if ($this->isGranted('ROLE_STAFF') && !$this->isGranted('ROLE_ADMIN')) {
-            if ($stock->getCreatedBy() !== $this->getUser()) {
-                $this->addFlash('error', 'You can only edit your own records.');
-                return $this->redirectToRoute('app_stock_index', [], Response::HTTP_SEE_OTHER);
-            }
-        }
+        // Staff and Admin can edit all stocks - no restrictions
+        // If you want to add any permission checks, do it here
 
         $form = $this->createForm(StockType::class, $stock);
         $form->handleRequest($request);
@@ -69,6 +65,7 @@ class StockController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $stockRepository->save($stock, true);
 
+            $this->addFlash('success', 'Stock updated successfully!');
             return $this->redirectToRoute('app_stock_index', [], Response::HTTP_SEE_OTHER);
         }
 
@@ -82,18 +79,20 @@ class StockController extends AbstractController
     public function delete(Request $request, Stock $stock, StockRepository $stockRepository): Response
     {
         // Check if staff can only delete their own records
+        // Admin can delete any stock
         if ($this->isGranted('ROLE_STAFF') && !$this->isGranted('ROLE_ADMIN')) {
             if ($stock->getCreatedBy() !== $this->getUser()) {
-                $this->addFlash('error', 'You can only delete your own records.');
+                $this->addFlash('error', 'You can only delete your own stocks.');
                 return $this->redirectToRoute('app_stock_index', [], Response::HTTP_SEE_OTHER);
             }
         }
 
         if ($this->isCsrfTokenValid('delete'.$stock->getId(), $request->request->get('_token'))) {
             $stockRepository->remove($stock, true);
+
+            $this->addFlash('success', 'Stock deleted successfully!');
         }
 
         return $this->redirectToRoute('app_stock_index', [], Response::HTTP_SEE_OTHER);
     }
 }
-

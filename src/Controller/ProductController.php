@@ -37,6 +37,7 @@ final class ProductController extends AbstractController
             $entityManager->persist($product);
             $entityManager->flush();
 
+            $this->addFlash('success', 'Product created successfully!');
             return $this->redirectToRoute('app_product_index', [], Response::HTTP_SEE_OTHER);
         }
 
@@ -57,13 +58,8 @@ final class ProductController extends AbstractController
     #[Route('/{id}/edit', name: 'app_product_edit', methods: ['GET', 'POST'])]
     public function edit(Request $request, Product $product, EntityManagerInterface $entityManager): Response
     {
-        // Check if staff can only edit their own records
-        if ($this->isGranted('ROLE_STAFF') && !$this->isGranted('ROLE_ADMIN')) {
-            if ($product->getCreatedBy() !== $this->getUser()) {
-                $this->addFlash('error', 'You can only edit your own records.');
-                return $this->redirectToRoute('app_product_index', [], Response::HTTP_SEE_OTHER);
-            }
-        }
+        // Staff and Admin can edit all products - no restrictions
+        // If you want to add any permission checks, do it here
 
         $form = $this->createForm(Product1Type::class, $product);
         $form->handleRequest($request);
@@ -71,6 +67,7 @@ final class ProductController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $entityManager->flush();
 
+            $this->addFlash('success', 'Product updated successfully!');
             return $this->redirectToRoute('app_product_index', [], Response::HTTP_SEE_OTHER);
         }
 
@@ -84,9 +81,10 @@ final class ProductController extends AbstractController
     public function delete(Request $request, Product $product, EntityManagerInterface $entityManager): Response
     {
         // Check if staff can only delete their own records
+        // Admin can delete any product
         if ($this->isGranted('ROLE_STAFF') && !$this->isGranted('ROLE_ADMIN')) {
             if ($product->getCreatedBy() !== $this->getUser()) {
-                $this->addFlash('error', 'You can only delete your own records.');
+                $this->addFlash('error', 'You can only delete your own products.');
                 return $this->redirectToRoute('app_product_index', [], Response::HTTP_SEE_OTHER);
             }
         }
@@ -94,6 +92,8 @@ final class ProductController extends AbstractController
         if ($this->isCsrfTokenValid('delete'.$product->getId(), $request->getPayload()->getString('_token'))) {
             $entityManager->remove($product);
             $entityManager->flush();
+
+            $this->addFlash('success', 'Product deleted successfully!');
         }
 
         return $this->redirectToRoute('app_product_index', [], Response::HTTP_SEE_OTHER);

@@ -37,6 +37,7 @@ final class OrderController extends AbstractController
             $entityManager->persist($order);
             $entityManager->flush();
 
+            $this->addFlash('success', 'Order created successfully!');
             return $this->redirectToRoute('app_order_index', [], Response::HTTP_SEE_OTHER);
         }
 
@@ -57,13 +58,8 @@ final class OrderController extends AbstractController
     #[Route('/{id}/edit', name: 'app_order_edit', methods: ['GET', 'POST'])]
     public function edit(Request $request, Order $order, EntityManagerInterface $entityManager): Response
     {
-        // Check if staff can only edit their own records
-        if ($this->isGranted('ROLE_STAFF') && !$this->isGranted('ROLE_ADMIN')) {
-            if ($order->getCreatedBy() !== $this->getUser()) {
-                $this->addFlash('error', 'You can only edit your own records.');
-                return $this->redirectToRoute('app_order_index', [], Response::HTTP_SEE_OTHER);
-            }
-        }
+        // Staff and Admin can edit all orders - no restrictions
+        // If you want to add any permission checks, do it here
 
         $form = $this->createForm(Order1Type::class, $order);
         $form->handleRequest($request);
@@ -71,6 +67,7 @@ final class OrderController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $entityManager->flush();
 
+            $this->addFlash('success', 'Order updated successfully!');
             return $this->redirectToRoute('app_order_index', [], Response::HTTP_SEE_OTHER);
         }
 
@@ -84,9 +81,10 @@ final class OrderController extends AbstractController
     public function delete(Request $request, Order $order, EntityManagerInterface $entityManager): Response
     {
         // Check if staff can only delete their own records
+        // Admin can delete any order
         if ($this->isGranted('ROLE_STAFF') && !$this->isGranted('ROLE_ADMIN')) {
             if ($order->getCreatedBy() !== $this->getUser()) {
-                $this->addFlash('error', 'You can only delete your own records.');
+                $this->addFlash('error', 'You can only delete your own orders.');
                 return $this->redirectToRoute('app_order_index', [], Response::HTTP_SEE_OTHER);
             }
         }
@@ -94,6 +92,8 @@ final class OrderController extends AbstractController
         if ($this->isCsrfTokenValid('delete'.$order->getId(), $request->getPayload()->getString('_token'))) {
             $entityManager->remove($order);
             $entityManager->flush();
+
+            $this->addFlash('success', 'Order deleted successfully!');
         }
 
         return $this->redirectToRoute('app_order_index', [], Response::HTTP_SEE_OTHER);
